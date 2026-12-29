@@ -1,0 +1,56 @@
+1.Create the GKE cluster 
+2. Make sure you have helm  and kubectl installed on on your local 
+3.Lets create service account to use this for helm to connection: 
+Create Service account on Google cloud and give the permissions /principal [Email ID’s] : 
+Here I have created : jenkins-gke-deployer@organic-depth-310408.iam.gserviceaccount.com
+
+4.login to GKE and create the role for this service account and map is via roleBinding 
+Refer : role.yml and roleBinding.yml in this repo. 
+
+5.Now on your local system : 
+Install gcloud-cli. 
+Authenticate with your personal Google account #gcloud auth login
+2. Set your GCP project : gcloud config set project organic-depth-310408
+3. Enable Service Account impersonation : gcloud config set auth/impersonate_service_account \
+jenkins-gke-deployer@organic-depth-310408.iam.gserviceaccount.com
+
+Service Account impersonation means using your personal Google account to temporarily act as another identity (Service Account) without logging in directly as that Service Account or downloading its JSON key.
+what happens when you execute:
+
+#gcloud config set auth/impersonate_service_account \
+jenkins-gke-deployer@organic-depth-310408.iam.gserviceaccount.com
+
+Behind the scenes:
+1. You authenticate using your personal Google account.
+2. Google checks whether your account has permission to impersonate the Service Account.
+3. Google generates a short-lived access token for the Service Account.
+4. Gcloud uses that token when making supported Google Cloud API requests.
+5. Kubernetes authentication uses the Service Account identity when accessing GKE.
+The important permission is:
+roles/iam.serviceAccountTokenCreator
+Service Account Token Creator.
+Your personal account must have this permission on the target Service Account.
+
+Now if you execute : #gcloud config get-value account -->you will see the principal as in email ID you have authenticated with.
+gcloud config get-value auth/impersonate_service_account --> You can validate the  Check impersonation:
+
+
+
+4. Retrieve your GKE cluster credentials
+gcloud container clusters list
+
+5.Now let's connect your local to the GKE cluster.
+Install  : gcloud components install gke-gcloud-auth-plugin
+Configure kubectl using : gcloud container clusters get-credentials cluster-1 \
+  --region us-east4 \
+  --project organic-depth-310408
+
+
+
+
+
+
+There are two separate files/concepts to understand:
+- RBAC YAML: You create this file to grant the service account permission to deploy applications.
+- kubeconfig: Gcloud generates this file automatically. It tells Helm and kubectl how to connect to your GKE cluster.
+
